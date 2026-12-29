@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asisten Chatbot Hargaloka</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: #f3f4f6; display: flex; justify-content: center; align-items: center; height: 100vh; }
+    .chat-container { width: 100%; max-width: 440px; height: 600px; background: #fff; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.08); display: flex; flex-direction: column; overflow: hidden; }
+    .chat-header { background: #2563eb; color: #fff; padding: 16px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+    .chat-header a { color: #dbeafe; font-size: 12px; text-decoration: none; }
+    .chat-messages { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; background: #f9fafb; }
+    .msg { max-width: 80%; padding: 10px 14px; border-radius: 14px; font-size: 14px; line-height: 1.4; }
+    .bot { align-self: flex-start; background: #e5e7eb; color: #111827; border-bottom-left-radius: 4px; }
+    .user { align-self: flex-end; background: #2563eb; color: #fff; border-bottom-right-radius: 4px; }
+    .chat-input { display: flex; border-top: 1px solid #e5e7eb; padding: 10px; gap: 8px; background: #fff; }
+    .chat-input input { flex: 1; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 10px; outline: none; font-size: 14px; }
+    .chat-input button { background: #2563eb; color: #fff; border: none; border-radius: 10px; padding: 0 18px; font-weight: 600; cursor: pointer; }
+    .chat-input button:hover { background: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <div class="chat-container">
+    <div class="chat-header">
+      <span>Asisten Hargaloka</span>
+      <a href="/api-docs" target="_blank">Swagger Docs ↗</a>
+    </div>
+    <div class="chat-messages" id="messages">
+      <div class="msg bot">Halo! Saya Asisten Hargaloka. Tanyakan seputar harga, promo, atau dokumentasi API di sini.</div>
+    </div>
+    <form class="chat-input" id="chatForm">
+      <input type="text" id="userInput" placeholder="Ketik pesan..." autocomplete="off" required />
+      <button type="submit">Kirim</button>
+    </form>
+  </div>
+
+  <script>
+    const form = document.getElementById("chatForm");
+    const input = document.getElementById("userInput");
+    const messages = document.getElementById("messages");
+
+    function appendMessage(text, sender) {
+      const div = document.createElement("div");
+      div.className = `msg ${sender}`;
+      div.textContent = text;
+      messages.appendChild(div);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) return;
+
+      appendMessage(text, "user");
+      input.value = "";
+
+      try {
+        const res = await fetch("/api/chatbot", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text }),
+        });
+        const json = await res.json();
+        appendMessage(json.data?.botReply || json.message || "Tidak ada balasan.", "bot");
+      } catch (err) {
+        appendMessage("Gagal terhubung ke server.", "bot");
+      }
+    });
+  </script>
+</body>
+</html>
