@@ -1,8 +1,12 @@
 const express = require('express');
 const cors = require('cors');
+const path = require('path');
+const swaggerUi = require('swagger-ui-express');
 require('dotenv').config();
 
 const db = require('./db');
+const swaggerSpec = require('./swagger');
+const chatbotRoutes = require('../routes/chatbotRoutes');
 
 const app = express();
 app.use(cors());
@@ -12,20 +16,31 @@ app.use(express.json());
 app.get('/api/health', async (req, res) => {
     try {
         await db.query('SELECT 1');
-        res.json({ status: 'ok', message: 'Server Hargaloka & MySQL terhubung!' });
+        res.json({ status: 'ok', message: 'Server Hargaloka & PostgreSQL terhubung!' });
     } catch (error) {
         res.status(500).json({ status: 'error', message: error.message });
     }
 });
 
+// Swagger UI
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
+// Tampilan UI Chatbot
+app.use(express.static(path.join(__dirname, '../../public')));
+app.get('/chatbot', (req, res) => {
+    res.sendFile(path.join(__dirname, '../../public/chatbot.html'));
+});
+
+// API Routes
 app.use('/api/auth', require('../routes/authRoutes'));
 app.use('/api/categories', require('../routes/categoryRoutes'));
 app.use('/api/stores', require('../routes/storeRoutes'));
 app.use('/api/products', require('../routes/productRoutes'));
 app.use('/api/price-reports', require('../routes/reportRoutes'));
 app.use('/api/watchlists', require('../routes/watchlistRoutes'));
+app.use('/api/chatbot', chatbotRoutes);
 
-// Endpoint yang tidak dikenal
+// Endpoint yang tidak dikenal (WAJIB di bawah semua route)
 app.use((req, res) => {
     res.status(404).json({ message: 'Endpoint tidak ditemukan' });
 });
@@ -38,23 +53,6 @@ app.use((err, req, res, next) => {
     }
     return res.status(500).json({ message: 'Terjadi kesalahan server', error: err.message });
 });
-
-const path = require("path");
-const swaggerUi = require("swagger-ui-express");
-const swaggerSpec = require("./swagger");
-const chatbotRoutes = require("../routes/chatbotRoutes");
-
-// Swagger UI
-app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
-
-// Tampilan UI Chatbot
-app.use(express.static(path.join(__dirname, "../../public")));
-app.get("/chatbot", (req, res) => {
-  res.sendFile(path.join(__dirname, "../../public/chatbot.html"));
-});
-
-// Endpoint API Chatbot
-app.use("/api/chatbot", chatbotRoutes);
 
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
