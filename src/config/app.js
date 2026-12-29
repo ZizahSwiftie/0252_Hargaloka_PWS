@@ -39,6 +39,23 @@ app.use((err, req, res, next) => {
     return res.status(500).json({ message: 'Terjadi kesalahan server', error: err.message });
 });
 
+const path = require("path");
+const swaggerUi = require("swagger-ui-express");
+const swaggerSpec = require("./swagger");
+const chatbotRoutes = require("../routes/chatbotRoutes");
+
+// Swagger UI
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
+// Tampilan UI Chatbot
+app.use(express.static(path.join(__dirname, "../../public")));
+app.get("/chatbot", (req, res) => {
+  res.sendFile(path.join(__dirname, "../../public/chatbot.html"));
+});
+
+// Endpoint API Chatbot
+app.use("/api/chatbot", chatbotRoutes);
+
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
     console.log(`Server berjalan di http://localhost:${PORT}`);
